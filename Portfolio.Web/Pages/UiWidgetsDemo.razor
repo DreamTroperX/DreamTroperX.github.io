@@ -1,0 +1,208 @@
+@page "/demo/ui-widgets"
+@implements IDisposable
+@inject AppStateService State
+@inject IJSRuntime JS
+
+<PageTitle>@State.T("UI-компоненти та Regex-рушій — Катерина Руденко", "UI Components & Regex Engine — Kateryna Rudenko")</PageTitle>
+
+<section class="proto-page">
+    <div class="container-wide">
+        <div class="proto-topbar">
+            <div>
+                <div class="section-kicker" style="margin-bottom: 4px;">UI ENGINEERING // ZERO-FRAMEWORK COMPONENTS</div>
+                <h1 class="section-title" style="font-size: 26px;">
+                    @State.T("Галерея власних UI-компонентів", "Custom UI Components Gallery")
+                </h1>
+                <p class="section-desc" style="margin-top: 6px; max-width: 72ch;">
+                    @State.T(
+                        "Живі інтерактивні елементи, які я зверстала на чистому HTML, CSS, SVG та Vanilla JS (без фреймворків). Кожен компонент підключається через Regex-парсер і перетворює структурований текст від LLM на повноцінний інтерфейс. На картки можна натискати — акордеони та стани працюють наживо.",
+                        "Live interactive UI elements built from scratch with pure HTML, CSS, SVG, and Vanilla JS (no frameworks). Each widget connects to a regex parser that turns structured LLM output tokens into real UI components. Feel free to click around — accordions and states are live."
+                    )
+                </p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-primary btn-sm" @onclick="ScrollToPlayground">
+                    @State.T("Живий Regex-редактор ↓", "Live Regex Playground ↓")
+                </button>
+                <NavLink href="demo/arch-analyzer" class="btn btn-secondary btn-sm">
+                    ArchAnalyzer
+                </NavLink>
+                <NavLink href="demo/lakepark" class="btn btn-gold btn-sm">
+                    LakePark
+                </NavLink>
+                <NavLink href="" class="btn btn-secondary btn-sm">
+                    ← @State.T("На головну", "Back")
+                </NavLink>
+            </div>
+        </div>
+
+        <div class="ui-gallery-grid">
+            @foreach (var widget in UiWidgetsCatalog.Widgets)
+            {
+                var docHtml = UiWidgetsCatalog.RenderWidgetHtml(widget, widget.SampleToken, out _);
+                <article class="ui-showcase-card">
+                    <div class="ui-showcase-head">
+                        <div>
+                            <div class="project-category">@widget.Category.Get(State.IsUk)</div>
+                            <h2 class="ui-showcase-title">@widget.Title.Get(State.IsUk)</h2>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => OpenInPlayground(widget)">
+                            @State.T("Редагувати токен", "Edit Token")
+                        </button>
+                    </div>
+
+                    <p class="ui-showcase-desc">@widget.Description.Get(State.IsUk)</p>
+
+                    <div class="ui-stage">
+                        <iframe class="ui-widget-frame"
+                                style="height: @(widget.PreviewHeightPx)px;"
+                                sandbox="allow-scripts"
+                                title="@widget.Title.Get(State.IsUk)"
+                                srcdoc="@docHtml">
+                        </iframe>
+                    </div>
+
+                    <div class="tag-row" style="padding-top: 14px;">
+                        @foreach (var tag in widget.Tags)
+                        {
+                            <span class="tag">@tag</span>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+
+        <section id="ui-playground" class="ui-playground-box">
+            <div class="ui-playground-header">
+                <div>
+                    <div class="section-kicker" style="margin-bottom: 4px;">INTERACTIVE SANDBOX // REGEX-TO-UI</div>
+                    <h2 class="section-title" style="font-size: 22px;">
+                        @State.T("Спробуй змінити вхідний токен наживо", "Try Editing the Structured Token Live")
+                    </h2>
+                    <p class="section-desc" style="margin-top: 4px;">
+                        @State.T(
+                            "Зміни текст усередині [[...]] — C# Regex-парсер у WebAssembly одразу перезбере HTML-компонент праворуч.",
+                            "Edit any field inside [[...]] — the .NET WebAssembly regex parser re-renders the UI component on the right in real time."
+                        )
+                    </p>
+                </div>
+
+                <div class="ui-pill-tabs">
+                    @foreach (var w in UiWidgetsCatalog.Widgets)
+                    {
+                        <button type="button"
+                                class="ui-pill-tab @(_activeWidget.Id == w.Id ? "active" : "")"
+                                @onclick="() => SelectWidget(w)">
+                            @w.Title.Get(State.IsUk)
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="ui-playground-grid">
+                <div class="ui-playground-controls">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <label class="mono" style="font-size:12px; color:var(--text-muted);">
+                            @State.T("ВХІДНИЙ ТОКЕН (структурований вивід моделі)", "INPUT TOKEN (structured model output)")
+                        </label>
+                        <button type="button" class="btn btn-secondary btn-sm" @onclick="ResetToken">
+                            @State.T("Скинути приклад", "Reset Sample")
+                        </button>
+                    </div>
+
+                    <textarea class="ui-code-input mono"
+                              rows="5"
+                              @bind="_liveToken"
+                              @bind:event="oninput"
+                              @bind:after="UpdatePreview"></textarea>
+
+                    <div class="ui-match-status @(_matched ? "ok" : "err")">
+                        @if (_matched)
+                        {
+                            <span>● @State.T("Regex збігся — компонент успішно відрендерено", "Regex matched — component rendered")</span>
+                        }
+                        else
+                        {
+                            <span>● @State.T("Шаблон не збігається — перевірте формат [[TAG|...]]", "Pattern mismatch — check [[TAG|...]] syntax")</span>
+                        }
+                    </div>
+
+                    <div style="margin-top:16px;">
+                        <div class="mono" style="font-size:11.5px; color:var(--text-muted); margin-bottom:6px;">
+                            @State.T("REGEX-ПАТЕРН", "REGEX PATTERN")
+                        </div>
+                        <pre class="ui-regex-pre mono">@_activeWidget.RegexPattern</pre>
+                    </div>
+                </div>
+
+                <div class="ui-stage ui-stage-playground">
+                    <iframe class="ui-widget-frame"
+                            style="height: @(_activeWidget.PreviewHeightPx + 20)px;"
+                            sandbox="allow-scripts"
+                            title="@_activeWidget.Title.Get(State.IsUk)"
+                            srcdoc="@_renderedDoc">
+                    </iframe>
+                </div>
+            </div>
+        </section>
+    </div>
+</section>
+
+@code {
+    private UiWidgetItem _activeWidget = UiWidgetsCatalog.Widgets[0];
+    private string _liveToken = UiWidgetsCatalog.Widgets[0].SampleToken;
+    private string _renderedDoc = string.Empty;
+    private bool _matched = true;
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += HandleStateChanged;
+        UpdatePreview();
+    }
+
+    protected override void OnParametersSet()
+    {
+        UpdatePreview();
+    }
+
+    private void SelectWidget(UiWidgetItem widget)
+    {
+        _activeWidget = widget;
+        _liveToken = widget.SampleToken;
+        UpdatePreview();
+    }
+
+    private async Task OpenInPlayground(UiWidgetItem widget)
+    {
+        SelectWidget(widget);
+        await ScrollToPlayground();
+    }
+
+    private void ResetToken()
+    {
+        _liveToken = _activeWidget.SampleToken;
+        UpdatePreview();
+    }
+
+    private void UpdatePreview()
+    {
+        _renderedDoc = UiWidgetsCatalog.RenderWidgetHtml(_activeWidget, _liveToken, out _matched);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // Keep preview synced if _liveToken changed via oninput
+    }
+
+    private async Task ScrollToPlayground()
+    {
+        await JS.InvokeVoidAsync("portfolioTheme.scrollToSection", "ui-playground");
+    }
+
+    private void HandleStateChanged() => StateHasChanged();
+
+    public void Dispose()
+    {
+        State.OnChange -= HandleStateChanged;
+    }
+}

@@ -1,0 +1,697 @@
+@page "/demo/arch-analyzer"
+@page "/demo"
+@implements IDisposable
+@inject AppStateService State
+
+<PageTitle>@State.T("Прототип — ArchitectureAnalyzer.UI", "Prototype — ArchitectureAnalyzer.UI")</PageTitle>
+
+<section class="proto-page">
+    <div class="container-wide">
+        <div class="proto-topbar">
+            <div>
+                <div class="section-kicker" style="margin-bottom: 4px;">INTERACTIVE APP PROTOTYPE // DESKTOP REPLICA</div>
+                <h1 class="section-title" style="font-size: 24px;">ArchitectureAnalyzer.UI</h1>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span class="sandbox-banner">
+                    ● @State.T("DEMO SANDBOX · Демонстраційні дані (захищено)", "DEMO SANDBOX · Safe demonstration dataset")
+                </span>
+                <NavLink href="demo/lakepark" class="btn btn-gold btn-sm">
+                    @State.T("Прототип LakePark →", "LakePark Prototype →")
+                </NavLink>
+                <NavLink href="demo/ui-widgets" class="btn btn-secondary btn-sm">
+                    @State.T("UI-компоненти →", "UI Widgets →")
+                </NavLink>
+                <NavLink href="" class="btn btn-secondary btn-sm">
+                    ← @State.T("На головну", "Back")
+                </NavLink>
+            </div>
+        </div>
+
+        <div class="win-window">
+            <div class="win-titlebar">
+                <div class="win-title-left">
+                    <span style="color:#0078d4; font-weight:700;">◆</span>
+                    <span>ArchitectureAnalyzer.UI</span>
+                    <span style="color:#9ca3af; font-size:11px;">— Interactive WebAssembly Demo</span>
+                </div>
+                <div class="win-controls">
+                    <span>─</span>
+                    <span>□</span>
+                    <span>✕</span>
+                </div>
+            </div>
+
+            <div class="arch-workspace">
+                <aside class="arch-sidebar">
+                    <div class="arch-brand">ArchAnalyzer</div>
+                    <button type="button" class="arch-nav-item @(_activeTab == "Dashboard" ? "active" : "")" @onclick='() => _activeTab = "Dashboard"'>
+                        <span>📊</span> Дашборд
+                    </button>
+                    <button type="button" class="arch-nav-item @(_activeTab == "Collection" ? "active" : "")" @onclick='() => _activeTab = "Collection"'>
+                        <span>📥</span> Збір даних
+                    </button>
+                    <button type="button" class="arch-nav-item @(_activeTab == "Expertise" ? "active" : "")" @onclick='() => _activeTab = "Expertise"'>
+                        <span>🔍</span> Експертиза
+                    </button>
+                    <button type="button" class="arch-nav-item @(_activeTab == "Reports" ? "active" : "")" @onclick='() => _activeTab = "Reports"'>
+                        <span>📈</span> Звіти
+                    </button>
+                    <div style="flex-grow: 1;"></div>
+                    <button type="button" class="arch-nav-item @(_activeTab == "Settings" ? "active" : "")" @onclick='() => _activeTab = "Settings"'>
+                        <span>🔧</span> Налаштування
+                    </button>
+                </aside>
+
+                <div class="arch-content">
+                    @if (_activeTab == "Dashboard")
+                    {
+                        <h2 class="arch-h2">Огляд системи та еталонної статистичної моделі</h2>
+
+                        <div class="arch-kpi-grid">
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Проєктів у базі</div>
+                                <div class="arch-kpi-val tabular" style="color:#0078d4;">@(_isDatabaseCleared ? 0 : _totalBaseCount)</div>
+                            </div>
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Очищена вибірка (α=0,005)</div>
+                                <div class="arch-kpi-val tabular" style="color:#15803d; font-size:16px;">
+                                    @(_isDatabaseCleared ? "0" : $"{_cleanedCount} (вилучено {_removedCount})")
+                                </div>
+                            </div>
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Точність (LOOCV)</div>
+                                <div class="arch-kpi-val tabular" style="color:#8e44ad;">
+                                    @(_isDatabaseCleared ? "—" : $"{_loocvAccuracy:F2}%".Replace('.', ','))
+                                </div>
+                            </div>
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Silhouette Score</div>
+                                <div class="arch-kpi-val tabular" style="color:#2ca02c;">
+                                    @(_isDatabaseCleared ? "—" : _silhouetteScore.ToString("F3").Replace('.', ','))
+                                </div>
+                            </div>
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Hopkins Statistic</div>
+                                <div class="arch-kpi-val tabular" style="color:#e67e22;">
+                                    @(_isDatabaseCleared ? "—" : _hopkinsStat.ToString("F3").Replace('.', ','))
+                                </div>
+                            </div>
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Mardia b₁,₃ / b₂,₃ (чиста)</div>
+                                <div class="arch-kpi-val tabular" style="color:#0078d4; font-size:16px;">
+                                    @(_isDatabaseCleared ? "—" : "1,24 / 15,59")
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="arch-toolbar">
+                            <button type="button" class="arch-btn" @onclick="RecalculateModelAsync" disabled="@_isBusy">
+                                @(_isBusy ? "⏳ Перерахунок..." : "Перерахувати модель")
+                            </button>
+                            @if (!_isDatabaseCleared)
+                            {
+                                <button type="button" class="arch-btn" @onclick="ClearDemoBase" disabled="@_isBusy">Очистити базу</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="arch-btn arch-btn-solid" @onclick="RestoreDemoBase">Відновити демо-базу</button>
+                            }
+                            <button type="button" class="arch-btn arch-btn-purple" @onclick="RunLoocvValidationAsync" disabled="@(_isBusy || _isDatabaseCleared)">
+                                @(_isValidating ? "⏳ Валідація LOOCV..." : "🧪 Перевірити точність моделі")
+                            </button>
+
+                            <input type="text"
+                                   class="arch-input"
+                                   style="max-width: 240px; margin-left: auto;"
+                                   placeholder="Пошук проєкту або кластеру..."
+                                   @bind="_searchQuery"
+                                   @bind:event="oninput" />
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(_statusToast))
+                        {
+                            <div style="margin-bottom: 14px; padding: 9px 13px; border-radius: 6px; background: #eff6fc; border: 1px solid #bfdbfe; color: #1e40af; font-size: 12.5px;">
+                                @_statusToast
+                            </div>
+                        }
+
+                        <h3 class="arch-table-title">
+                            Детальна таблиця проєктів (Нормалізація: ln(X), Простір: Z-Score, Поріг еліпсоїда χ²(3; 0,005) = 12,838)
+                        </h3>
+
+                        <div class="arch-table-wrap">
+                            <table class="arch-table">
+                                <thead>
+                                    <tr>
+                                        <th @onclick='() => SortBy("Name")'>Проєкт @SortGlyph("Name")</th>
+                                        <th @onclick='() => SortBy("WMC")'>WMC @SortGlyph("WMC")</th>
+                                        <th @onclick='() => SortBy("RFC")'>RFC @SortGlyph("RFC")</th>
+                                        <th @onclick='() => SortBy("LCOM")'>LCOM @SortGlyph("LCOM")</th>
+                                        <th @onclick='() => SortBy("ZWMC")'>Z(WMC) @SortGlyph("ZWMC")</th>
+                                        <th @onclick='() => SortBy("ZRFC")'>Z(RFC) @SortGlyph("ZRFC")</th>
+                                        <th @onclick='() => SortBy("ZLCOM")'>Z(LCOM) @SortGlyph("ZLCOM")</th>
+                                        <th @onclick='() => SortBy("Vol")'>Холстед V @SortGlyph("Vol")</th>
+                                        <th @onclick='() => SortBy("MI")'>MI @SortGlyph("MI")</th>
+                                        <th @onclick='() => SortBy("D2")'>d² @SortGlyph("D2")</th>
+                                        <th @onclick='() => SortBy("Cluster")'>Кластер @SortGlyph("Cluster")</th>
+                                        <th @onclick='() => SortBy("Status")'>Статус @SortGlyph("Status")</th>
+                                        <th @onclick='() => SortBy("Risk")'>Оцінка за регресією (Основний критерій) @SortGlyph("Risk")</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (_isDatabaseCleared)
+                                    {
+                                        <tr>
+                                            <td colspan="13" style="text-align:center; padding: 28px; color:#6b7280;">
+                                                База порожня (демо-режим). Натисніть «Відновити демо-базу» або перейдіть у «Збір даних».
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var row in GetFilteredSortedRows())
+                                        {
+                                            <tr>
+                                                <td style="font-weight:600; color:#111827;">
+                                                    <a href="javascript:void(0)" style="color:#111827; text-decoration:underline; text-decoration-color:#cbd5e1;" @onclick="() => InspectFromDashboard(row)">
+                                                        @row.Name
+                                                    </a>
+                                                </td>
+                                                <td class="tabular">@Fmt(row.Wmc, 1)</td>
+                                                <td class="tabular">@Fmt(row.Rfc, 1)</td>
+                                                <td class="tabular">@Fmt(row.Lcom, 2)</td>
+                                                <td class="tabular" style="color:#6b7280;">@Fmt(row.ZWmc, 2)</td>
+                                                <td class="tabular" style="color:#6b7280;">@Fmt(row.ZRfc, 2)</td>
+                                                <td class="tabular" style="color:#6b7280;">@Fmt(row.ZLcom, 2)</td>
+                                                <td class="tabular">@row.HalsteadV</td>
+                                                <td class="tabular" style="color:#0078d4; font-weight:700;">@Fmt(row.Mi, 1)</td>
+                                                <td class="tabular">@Fmt(row.D2, 2)</td>
+                                                <td>@row.Cluster</td>
+                                                <td>
+                                                    @if (row.StatusKind == "ok")
+                                                    {
+                                                        <span class="arch-pill arch-pill-ok">Норма</span>
+                                                    }
+                                                    else if (row.StatusKind == "residual")
+                                                    {
+                                                        <span class="arch-pill arch-pill-purple">Викид залишку</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="arch-pill arch-pill-err">Аномалія (d²&gt;12,84)</span>
+                                                    }
+                                                </td>
+                                                <td style="font-weight:700; color:@row.RiskColor; max-width:170px;">
+                                                    @row.RiskLabel
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div style="margin-top:10px; font-size:11.5px; color:#6b7280;">
+                            Показано репрезентативний зріз (@GetFilteredSortedRows().Count() з @_totalBaseCount проєктів еталонної вибірки). Натисніть на назву будь-якого проєкту, щоб відкрити його деталізовану експертизу.
+                        </div>
+                    }
+                    else if (_activeTab == "Collection")
+                    {
+                        <h2 class="arch-h2">Управління навчальною вибіркою</h2>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 22px;">
+                            <div>
+                                <p style="color:#4b5563; font-size:13px; margin-top:0;">Вставте посилання на GitHub-репозиторій (у демо-режимі імітується клонування та Roslyn-парсинг):</p>
+                                <textarea class="arch-input" rows="4" @bind="_collectionInput" placeholder="https://github.com/dotnet/eShop"></textarea>
+                                <div class="arch-toolbar" style="margin-top:10px;">
+                                    <button type="button" class="arch-btn arch-btn-solid" @onclick="SimulateImportAsync" disabled="@_isBusy">
+                                        @(_isBusy ? "⏳ Обробка..." : "📥 Завантажити та проаналізувати")
+                                    </button>
+                                </div>
+                                <h4 style="margin: 14px 0 6px; font-size:13px;">Історія процесів (Логи)</h4>
+                                <div class="arch-log-console">
+                                    @foreach (var log in _logs)
+                                    {
+                                        <div style="color: @(log.Contains("[Успіх]") ? "#4ade80" : log.Contains("[Увага]") ? "#fbbf24" : "#e5e7eb");">@log</div>
+                                    }
+                                </div>
+                            </div>
+
+                            <div style="border-left: 1px solid #e5e7eb; padding-left: 20px;">
+                                <h4 style="margin-top:0; font-size:14px;">Завантажені демо-проєкти (@_projects.Count)</h4>
+                                <div class="arch-table-wrap">
+                                    <table class="arch-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Назва проєкту</th>
+                                                <th>Холстед V</th>
+                                                <th>MI</th>
+                                                <th>Дія</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var p in _projects)
+                                            {
+                                                <tr>
+                                                    <td style="font-weight:600;">@p.Name</td>
+                                                    <td class="tabular">@p.HalsteadV</td>
+                                                    <td class="tabular" style="color:#0078d4; font-weight:700;">@Fmt(p.Mi, 1)</td>
+                                                    <td>
+                                                        <button type="button" class="arch-btn" style="padding:2px 7px; font-size:11px; color:#dc2626; border-color:#dc2626;" @onclick="() => RemoveProject(p.Name)">🗑️</button>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else if (_activeTab == "Expertise")
+                    {
+                        <h2 class="arch-h2" style="margin-bottom:6px;">Експертиза додаткового (цільового) застосунку</h2>
+                        <p style="color:#6b7280; font-size:13px; margin:0 0 16px;">
+                            Оцінка цільового проєкту в системі координат еталонної моделі (Махаланобіс d², K-Means та множинна регресія). Можна обрати готовий проєкт або вставити реальний C#-код для живого Roslyn AST аналізу.
+                        </p>
+
+                        <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; align-items:center;">
+                            <select class="arch-input" style="max-width:300px;" @onchange="OnSelectedExpertiseChanged">
+                                @foreach (var p in _projects)
+                                {
+                                    <option value="@p.Name" selected="@(_selectedProject.Name == p.Name)">@p.Name (@p.Cluster)</option>
+                                }
+                            </select>
+                            <button type="button" class="arch-btn @(_showRoslynBox ? "arch-btn-solid" : "")" @onclick="() => _showRoslynBox = !_showRoslynBox">
+                                @(_showRoslynBox ? "Сховати C# Roslyn-пісочницю" : "⚡ Проаналізувати власний C#-код (Roslyn)")
+                            </button>
+                        </div>
+
+                        @if (_showRoslynBox)
+                        {
+                            <div style="margin-bottom:18px; padding:14px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px;">
+                                <div style="font-size:12px; font-weight:600; margin-bottom:8px; color:#334155;">
+                                    Живий Roslyn AST парсинг (виконується в WebAssembly) — результат одразу підставляється у картку експертизи нижче:
+                                </div>
+                                <textarea class="arch-input mono" rows="7" style="font-size:12px;" @bind="_customCSharpCode"></textarea>
+                                <div style="margin-top:8px; display:flex; gap:10px; align-items:center;">
+                                    <button type="button" class="arch-btn arch-btn-solid" @onclick="AnalyzeCustomCSharp">🔍 Проаналізувати через Roslyn</button>
+                                    @if (_lastRoslynMs > 0)
+                                    {
+                                        <span style="font-size:12px; color:#15803d;">Готово за @_lastRoslynMs мс (Roslyn AST)</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <div style="display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:12px; margin-bottom:18px;">
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Еліпсоїд прогнозування та K-Means</div>
+                                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                                    @if (_selectedProject.StatusKind == "anomaly")
+                                    {
+                                        <span style="background:#dc2626; color:#fff; width:22px; height:22px; border-radius:4px; display:inline-flex; align-items:center; justify-content:center; font-weight:700;">!</span>
+                                        <span style="font-size:20px; font-weight:700; color:#dc2626;">АНОМАЛІЯ</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="background:#16a34a; color:#fff; width:22px; height:22px; border-radius:4px; display:inline-flex; align-items:center; justify-content:center; font-weight:700;">✓</span>
+                                        <span style="font-size:20px; font-weight:700; color:#16a34a;">НОРМА</span>
+                                    }
+                                </div>
+                                <div style="font-size:12px; color:#4b5563;">
+                                    Проєкт: <b>@_selectedProject.Name</b><br />Кластер: <b>@_selectedProject.Cluster</b>
+                                </div>
+                            </div>
+
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Квадрат відстані Махаланобіса (d²)</div>
+                                <div class="arch-kpi-val tabular" style="color:#0078d4; margin-bottom:6px;">@Fmt(_selectedProject.D2, 3)</div>
+                                <div style="font-size:11.5px; color:#6b7280; border-top:1px solid #f1f5f9; padding-top:6px;">
+                                    Поріг χ²(3; 0,005): <b>12,838</b>
+                                </div>
+                            </div>
+
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Супроводжуваність (MI) та Холстед (V)</div>
+                                <div class="arch-kpi-val tabular" style="color:#2ca02c; margin-bottom:6px;">@Fmt(_selectedProject.Mi, 1)</div>
+                                <div style="font-size:11.5px; color:#6b7280; border-top:1px solid #f1f5f9; padding-top:6px;">
+                                    Обсяг Холстеда V: <b>@_selectedProject.HalsteadV</b>
+                                </div>
+                            </div>
+
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Оцінка за системою множинної регресії</div>
+                                <div style="font-size:15px; font-weight:700; color:@_selectedProject.RiskColor; line-height:1.25; margin-bottom:6px;">
+                                    @_selectedProject.RiskLabel
+                                </div>
+                                <div style="font-size:11.5px; color:#6b7280;">
+                                    Перевищено ліній регресії: <b>@_selectedProject.Violations з 3</b>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h3 class="arch-table-title">Деталізація метрик цільового проєкту «@_selectedProject.Name» (нормалізовані ln(X) та Z-Score)</h3>
+                        <div class="arch-table-wrap">
+                            <table class="arch-table">
+                                <thead>
+                                    <tr>
+                                        <th>Метрика</th>
+                                        <th>Первинне (Raw)</th>
+                                        <th>Нормалізоване Y = ln(X)</th>
+                                        <th>Очікуване Ŷ</th>
+                                        <th>Відхилення Y − Ŷ</th>
+                                        <th>Межа ±δ</th>
+                                        <th>Z-Score (Z)</th>
+                                        <th>Оцінка за регресією</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var m in GetMetricBreakdown(_selectedProject))
+                                    {
+                                        <tr>
+                                            <td style="font-weight:700;">@m.Name</td>
+                                            <td class="tabular">@Fmt(m.Raw, 2)</td>
+                                            <td class="tabular">@Fmt(m.LnVal, 4)</td>
+                                            <td class="tabular">@Fmt(m.ExpectedLn, 4)</td>
+                                            <td class="tabular" style="font-weight:700; color:@(m.Delta >= 0 ? "#c0392b" : "#15803d");">@(m.Delta >= 0 ? "+" : "")@Fmt(m.Delta, 4)</td>
+                                            <td class="tabular">±@Fmt(m.Bound, 4)</td>
+                                            <td class="tabular">@Fmt(m.ZScore, 3)</td>
+                                            <td>@(m.Delta >= 0 ? "Перевищення (Y ≥ Ŷ)" : "У межах норми (Y < Ŷ)")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else if (_activeTab == "Reports")
+                    {
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+                            <h2 class="arch-h2" style="margin:0;">Наукові звіти та Візуалізація</h2>
+                            <button type="button" class="arch-btn arch-btn-solid" @onclick="() => _reportGenerated = true">
+                                🔄 Згенерувати / Оновити звіт
+                            </button>
+                        </div>
+
+                        @if (!_reportGenerated)
+                        {
+                            <div style="text-align:center; padding:54px 20px; color:#6b7280; border:2px dashed #cbd5e1; border-radius:8px;">
+                                Натисніть «Згенерувати / Оновити звіт», щоб сформувати зведену статистичну таблицю за кластерами, рівняннями регресії та викидами.
+                            </div>
+                        }
+                        else
+                        {
+                            <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:14px; margin-bottom:18px;">
+                                <div class="arch-kpi-card">
+                                    <div class="arch-kpi-title">Кластер 0 · Простий</div>
+                                    <div class="arch-kpi-val" style="color:#15803d;">38 проєктів (32,8%)</div>
+                                    <div style="font-size:12px; color:#6b7280; margin-top:4px;">Середній MI: 42,1 · Низький ризик</div>
+                                </div>
+                                <div class="arch-kpi-card">
+                                    <div class="arch-kpi-title">Кластер 1 · Середній</div>
+                                    <div class="arch-kpi-val" style="color:#0078d4;">49 проєктів (42,2%)</div>
+                                    <div style="font-size:12px; color:#6b7280; margin-top:4px;">Середній MI: 36,4 · Збалансована складність</div>
+                                </div>
+                                <div class="arch-kpi-card">
+                                    <div class="arch-kpi-title">Кластер 2 · Складний</div>
+                                    <div class="arch-kpi-val" style="color:#d97706;">29 проєктів (25,0%)</div>
+                                    <div style="font-size:12px; color:#6b7280; margin-top:4px;">Середній MI: 29,8 · Кандидати на рефакторинг</div>
+                                </div>
+                            </div>
+
+                            <div class="arch-kpi-card">
+                                <div class="arch-kpi-title">Зведена довідка еталонної моделі (α = 0,005)</div>
+                                <p style="font-size:13px; color:#374151; margin:6px 0;">
+                                    • Критерій багатовимірної нормальності Мардії після логарифмування ln(X) та відсікання 9 аномалій (d² &gt; χ²₃;₀,₀₀₅ = 12,838): <b>b₁,₃ = 1,24</b>, <b>b₂,₃ = 15,59</b>.<br />
+                                    • Тенденція до кластеризації (Hopkins Statistic): <b>H = 0,835</b> (сильна кластерна структура).<br />
+                                    • Якість розбиття детермінованим K-Means: <b>Silhouette Score = 0,416</b>.<br />
+                                    • Перехресна перевірка Leave-One-Out Cross-Validation (LOOCV): <b>98,28%</b> (114 з 116 проєктів класифіковано безпомилково).
+                                </p>
+                            </div>
+                        }
+                    }
+                    else if (_activeTab == "Settings")
+                    {
+                        <h2 class="arch-h2">Налаштування системи</h2>
+                        <div style="max-width:540px;">
+                            <div style="margin-bottom:14px;">
+                                <label style="display:block; font-size:13px; font-weight:600; margin-bottom:5px; color:#374151;">Директорія для клонування Git-репозиторіїв</label>
+                                <input type="text" class="arch-input" @bind="_projectsDir" />
+                            </div>
+                            <div style="margin-bottom:14px;">
+                                <label style="display:block; font-size:13px; font-weight:600; margin-bottom:5px; color:#374151;">Кількість логів для збереження в історії</label>
+                                <input type="number" class="arch-input" style="max-width:130px;" @bind="_maxLogs" />
+                            </div>
+                            <div class="arch-toolbar">
+                                <button type="button" class="arch-btn arch-btn-solid" @onclick='() => _settingsSaved = "Налаштування збережено (демо-сесія)."'>💾 Зберегти налаштування</button>
+                                <button type="button" class="arch-btn" @onclick='() => _settingsSaved = "Демо-бекап створено в памʼяті браузера."'>📦 Створити Бекап БД</button>
+                            </div>
+                            @if (!string.IsNullOrEmpty(_settingsSaved))
+                            {
+                                <div style="font-size:12.5px; color:#15803d; margin-top:8px;">✓ @_settingsSaved</div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private sealed record DemoProjectRow(
+        string Name, double Wmc, double Rfc, double Lcom,
+        double ZWmc, double ZRfc, double ZLcom,
+        int HalsteadV, double Mi, double D2,
+        string Cluster, string StatusKind, string RiskLabel, string RiskColor, int Violations);
+
+    private sealed record MetricRow(string Name, double Raw, double LnVal, double ExpectedLn, double Delta, double Bound, double ZScore);
+
+    private string _activeTab = "Dashboard";
+    private string _sortColumn = "Name";
+    private bool _sortAsc = true;
+    private string _searchQuery = string.Empty;
+    private bool _isBusy;
+    private bool _isValidating;
+    private bool _isDatabaseCleared;
+    private bool _reportGenerated;
+    private bool _showRoslynBox;
+    private string _statusToast = string.Empty;
+    private string _collectionInput = "https://github.com/dotnet/eShop";
+    private string _projectsDir = @"D:\ArchitectureAnalyzer\Repos (sandbox)";
+    private int _maxLogs = 200;
+    private string _settingsSaved = string.Empty;
+    private double _lastRoslynMs;
+    private string _customCSharpCode = RoslynAnalyzerEngine.Samples[1].Code;
+
+    private int _totalBaseCount = 125;
+    private int _cleanedCount = 116;
+    private int _removedCount = 9;
+    private double _loocvAccuracy = 98.28;
+    private double _silhouetteScore = 0.416;
+    private double _hopkinsStat = 0.835;
+
+    private List<DemoProjectRow> _projects = [];
+    private DemoProjectRow _selectedProject = default!;
+    private readonly List<string> _logs =
+    [
+        "[16:40:12] [Успіх] Еталонну модель побудовано (N = 125, очищено 116, χ² = 12,838).",
+        "[16:40:14] [Успіх] Крос-валідація LOOCV завершена: точність 98,28%.",
+        "[16:40:15] Ініціалізовано демо-режим (безпечна пісочниця без доступу до локальної БД)."
+    ];
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += HandleStateChanged;
+        ResetDemoData();
+    }
+
+    private void ResetDemoData()
+    {
+        _projects =
+        [
+            new("MauiAspire", 1.4, 4.2, 1.00, -1.67, -1.62, -1.41, 6117, 14.8, 2.86, "Простий", "ok", "Оптимальна складність (Збалансовано)", "#15803d", 0),
+            new("mobile", 9.1, 23.9, 2.95, 1.11, 0.95, 0.90, 985, 35.7, 1.25, "Складний", "ok", "Локальне ускладнення (Низький ризик)", "#b45309", 1),
+            new("WinNetMeter", 4.5, 13.3, 2.03, 0.09, 0.09, 0.11, 796, 39.7, 0.01, "Середній", "ok", "Структурна диспропорція (Середній ризик)", "#c2410c", 2),
+            new("indoor-routing-xamarin", 9.5, 27.0, 3.15, 1.18, 1.13, 1.05, 1233, 33.1, 1.42, "Складний", "ok", "Критична складність (Високий ризик)", "#b91c1c", 3),
+            new("Chromely", 8.9, 15.7, 2.17, 1.08, 0.33, 0.25, 658, 39.3, 5.17, "Складний", "residual", "Локальне ускладнення (Низький ризик)", "#b45309", 1),
+            new("CleanArchitectureDOTNET8BlazorWeb", 2.7, 34.3, 1.67, -0.66, 1.48, -0.31, 549, 41.0, 21.86, "Аномалія", "anomaly", "Структурна диспропорція (Середній ризик)", "#c2410c", 2),
+            new("QuestLife.Shared", 3.8, 11.4, 1.45, -0.18, -0.14, -0.52, 712, 42.6, 0.44, "Простий", "ok", "Оптимальна складність (Збалансовано)", "#15803d", 0),
+            new("LakeParkWeb", 4.9, 14.2, 1.92, 0.21, 0.19, -0.02, 840, 38.4, 0.38, "Середній", "ok", "Оптимальна складність (Збалансовано)", "#15803d", 0)
+        ];
+        _selectedProject = _projects[3];
+    }
+
+    private IEnumerable<DemoProjectRow> GetFilteredSortedRows()
+    {
+        IEnumerable<DemoProjectRow> q = _projects;
+        if (!string.IsNullOrWhiteSpace(_searchQuery))
+        {
+            q = q.Where(p =>
+                p.Name.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase) ||
+                p.Cluster.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase) ||
+                p.RiskLabel.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase));
+        }
+
+        q = (_sortColumn, _sortAsc) switch
+        {
+            ("Name", true) => q.OrderBy(p => p.Name),
+            ("Name", false) => q.OrderByDescending(p => p.Name),
+            ("WMC", true) => q.OrderBy(p => p.Wmc),
+            ("WMC", false) => q.OrderByDescending(p => p.Wmc),
+            ("RFC", true) => q.OrderBy(p => p.Rfc),
+            ("RFC", false) => q.OrderByDescending(p => p.Rfc),
+            ("LCOM", true) => q.OrderBy(p => p.Lcom),
+            ("LCOM", false) => q.OrderByDescending(p => p.Lcom),
+            ("ZWMC", true) => q.OrderBy(p => p.ZWmc),
+            ("ZWMC", false) => q.OrderByDescending(p => p.ZWmc),
+            ("ZRFC", true) => q.OrderBy(p => p.ZRfc),
+            ("ZRFC", false) => q.OrderByDescending(p => p.ZRfc),
+            ("ZLCOM", true) => q.OrderBy(p => p.ZLcom),
+            ("ZLCOM", false) => q.OrderByDescending(p => p.ZLcom),
+            ("Vol", true) => q.OrderBy(p => p.HalsteadV),
+            ("Vol", false) => q.OrderByDescending(p => p.HalsteadV),
+            ("MI", true) => q.OrderBy(p => p.Mi),
+            ("MI", false) => q.OrderByDescending(p => p.Mi),
+            ("D2", true) => q.OrderBy(p => p.D2),
+            ("D2", false) => q.OrderByDescending(p => p.D2),
+            ("Cluster", true) => q.OrderBy(p => p.Cluster),
+            ("Cluster", false) => q.OrderByDescending(p => p.Cluster),
+            ("Status", true) => q.OrderBy(p => p.StatusKind),
+            ("Status", false) => q.OrderByDescending(p => p.StatusKind),
+            ("Risk", true) => q.OrderBy(p => p.Violations),
+            ("Risk", false) => q.OrderByDescending(p => p.Violations),
+            _ => q
+        };
+        return q;
+    }
+
+    private void SortBy(string col)
+    {
+        if (_sortColumn == col) _sortAsc = !_sortAsc;
+        else { _sortColumn = col; _sortAsc = true; }
+    }
+
+    private string SortGlyph(string col) => _sortColumn == col ? (_sortAsc ? "↑" : "↓") : "↕";
+
+    private async Task RecalculateModelAsync()
+    {
+        _isBusy = true;
+        _statusToast = string.Empty;
+        StateHasChanged();
+        await Task.Delay(550);
+        _isBusy = false;
+        _statusToast = "✓ Модель перераховано: ln(X) → Z-Score → еліпсоїд Махаланобіса (α = 0,005) → детермінований K-Means (k = 3).";
+        _logs.Insert(0, $"[{DateTime.Now:HH:mm:ss}] [Успіх] Еталонну модель перераховано (Silhouette = 0,416).");
+    }
+
+    private async Task RunLoocvValidationAsync()
+    {
+        _isBusy = true;
+        _isValidating = true;
+        StateHasChanged();
+        await Task.Delay(750);
+        _isValidating = false;
+        _isBusy = false;
+        _statusToast = $"✓ Валідація Leave-One-Out Cross-Validation (LOOCV) завершена: {_loocvAccuracy:F2}% (114 / 116 точних класифікацій).";
+        _logs.Insert(0, $"[{DateTime.Now:HH:mm:ss}] [Успіх] Перевірка LOOCV: {_loocvAccuracy:F2}%.");
+    }
+
+    private void ClearDemoBase()
+    {
+        _isDatabaseCleared = true;
+        _statusToast = "Демо-базу тимчасово очищено. Натисніть «Відновити демо-базу», щоб повернути дані.";
+    }
+
+    private void RestoreDemoBase()
+    {
+        _isDatabaseCleared = false;
+        ResetDemoData();
+        _statusToast = "✓ Демо-вибірку відновлено.";
+    }
+
+    private void InspectFromDashboard(DemoProjectRow row)
+    {
+        _selectedProject = row;
+        _activeTab = "Expertise";
+    }
+
+    private void OnSelectedExpertiseChanged(ChangeEventArgs e)
+    {
+        var name = e.Value?.ToString();
+        var match = _projects.FirstOrDefault(p => p.Name == name);
+        if (match is not null) _selectedProject = match;
+    }
+
+    private async Task SimulateImportAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_collectionInput)) return;
+        _isBusy = true;
+        var repoName = _collectionInput.Trim().TrimEnd('/').Split('/').LastOrDefault() ?? "DemoRepo";
+        _logs.Insert(0, $"[{DateTime.Now:HH:mm:ss}] [Аналіз] Парсинг Roslyn AST для {repoName}...");
+        StateHasChanged();
+        await Task.Delay(600);
+        if (!_projects.Any(p => p.Name.Equals(repoName, StringComparison.OrdinalIgnoreCase)))
+        {
+            _projects.Insert(0, new(repoName, 5.4, 16.1, 2.10, 0.34, 0.36, 0.18, 910, 37.2, 0.72, "Середній", "ok", "Локальне ускладнення (Низький ризик)", "#b45309", 1));
+            _totalBaseCount++;
+            _cleanedCount++;
+        }
+        _logs.Insert(0, $"[{DateTime.Now:HH:mm:ss}] [Успіх] Метрики для {repoName} додано до демо-бази.");
+        _isBusy = false;
+    }
+
+    private void RemoveProject(string name)
+    {
+        _projects.RemoveAll(p => p.Name == name);
+        _logs.Insert(0, $"[{DateTime.Now:HH:mm:ss}] [Увага] Проєкт {name} видалено з поточної демо-сесії.");
+    }
+
+    private void AnalyzeCustomCSharp()
+    {
+        var report = RoslynAnalyzerEngine.Analyze(_customCSharpCode);
+        _lastRoslynMs = report.ElapsedMs;
+        double wmc = Math.Max(1.0, report.AvgWMC);
+        double rfc = Math.Max(1.0, report.AvgRFC);
+        double lcom = Math.Max(1.0, report.AvgLCOM);
+        double halstead = Math.Max(50.0, report.AvgHalstead);
+        double mi = Math.Clamp(171 - 5.2 * Math.Log(halstead) - 0.23 * wmc - 16.2 * Math.Log(Math.Max(5, report.TotalLOC)), 5, 95);
+        double zWmc = Math.Round((Math.Log(wmc) - 1.45) / 0.65, 2);
+        double zRfc = Math.Round((Math.Log(rfc) - 2.50) / 0.68, 2);
+        double zLcom = Math.Round((Math.Log(lcom) - 0.65) / 0.45, 2);
+        double d2 = Math.Round(zWmc * zWmc + zRfc * zRfc + zLcom * zLcom, 2);
+        bool isAnomaly = d2 > 12.838;
+        string cluster = isAnomaly ? "Аномалія" : report.OverallTier == "Low" ? "Простий" : report.OverallTier == "Moderate" ? "Середній" : "Складний";
+        int viol = report.OverallTier == "Low" ? 0 : report.OverallTier == "Moderate" ? 1 : 3;
+        string risk = viol == 0 ? "Оптимальна складність (Збалансовано)" : viol == 1 ? "Локальне ускладнення (Низький ризик)" : "Критична складність (Високий ризик)";
+        string color = viol == 0 ? "#15803d" : viol == 1 ? "#b45309" : "#b91c1c";
+
+        _selectedProject = new(
+            "CustomCSharpSnippet.cs", wmc, rfc, lcom, zWmc, zRfc, zLcom,
+            (int)Math.Round(halstead), Math.Round(mi, 1), d2, cluster,
+            isAnomaly ? "anomaly" : "ok", risk, color, viol);
+    }
+
+    private static List<MetricRow> GetMetricBreakdown(DemoProjectRow p)
+    {
+        double lnW = Math.Log(Math.Max(0.1, p.Wmc));
+        double lnR = Math.Log(Math.Max(0.1, p.Rfc));
+        double lnL = Math.Log(Math.Max(0.1, p.Lcom));
+        double expW = 0.48 * lnR + 0.32 * lnL + 0.12;
+        double expR = 0.86 * lnW + 0.42 * lnL + 0.94;
+        double expL = 0.24 * lnW + 0.21 * lnR - 0.18;
+        return
+        [
+            new("WMC", p.Wmc, lnW, expW, lnW - expW, 0.4120, p.ZWmc),
+            new("RFC", p.Rfc, lnR, expR, lnR - expR, 0.4685, p.ZRfc),
+            new("LCOM", p.Lcom, lnL, expL, lnL - expL, 0.3290, p.ZLcom)
+        ];
+    }
+
+    private static string Fmt(double v, int digits) => v.ToString($"F{digits}").Replace('.', ',');
+
+    private void HandleStateChanged() => StateHasChanged();
+
+    public void Dispose()
+    {
+        State.OnChange -= HandleStateChanged;
+    }
+}

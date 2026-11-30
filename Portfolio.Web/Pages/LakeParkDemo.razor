@@ -1,0 +1,487 @@
+@page "/demo/lakepark"
+@implements IDisposable
+@inject AppStateService State
+
+<PageTitle>@State.T("Прототип — LakePark Hotel Management System", "Prototype — LakePark Hotel Management System")</PageTitle>
+
+<section class="proto-page">
+    <div class="container-wide">
+        <div class="proto-topbar">
+            <div>
+                <div class="section-kicker" style="margin-bottom: 4px;">INTERACTIVE WEB PROTOTYPE // HOTEL MANAGEMENT SYSTEM</div>
+                <h1 class="section-title" style="font-size: 24px;">LakePark — @State.T("Система управління готелем", "Hotel Management System")</h1>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span class="sandbox-banner">
+                    ● @State.T("DEMO SANDBOX · Локальна реляційна модель у браузері", "DEMO SANDBOX · In-memory relational model")
+                </span>
+                <NavLink href="demo/arch-analyzer" class="btn btn-primary btn-sm">
+                    ArchAnalyzer →
+                </NavLink>
+                <NavLink href="demo/ui-widgets" class="btn btn-gold btn-sm">
+                    @State.T("UI-компоненти →", "UI Widgets →")
+                </NavLink>
+                <NavLink href="" class="btn btn-secondary btn-sm">
+                    ← @State.T("На головну", "Back")
+                </NavLink>
+            </div>
+        </div>
+
+        <div class="browser-window">
+            <div class="browser-chrome">
+                <div class="browser-dots">
+                    <span class="browser-dot" style="background:#ef4444;"></span>
+                    <span class="browser-dot" style="background:#f59e0b;"></span>
+                    <span class="browser-dot" style="background:#10b981;"></span>
+                </div>
+                <div class="browser-url">https://lakepark-resort.demo/@_tab.ToLowerInvariant()</div>
+                <div class="lp-chrome-tools">
+                    <button type="button" class="lp-chrome-chip @(_tab == "Cabinet" ? "active" : "")" @onclick='() => _tab = "Cabinet"'>
+                        Мої бронювання (@_reservations.Count)
+                    </button>
+                    <button type="button" class="lp-chrome-chip @(_tab == "Schema" ? "active" : "")" @onclick='() => _tab = "Schema"'>
+                        Схема БД (SQL)
+                    </button>
+                </div>
+            </div>
+
+            <div class="lp-shell @(_tab == "Home" ? "lp-shell-hero" : "lp-shell-light")"
+                 style="@(_tab == "Home" ? "background-image: linear-gradient(rgba(0,0,0,0.42), rgba(0,0,0,0.48)), url('images/lakepark/lake_park_main_photo.jpg');" : "")">
+
+                <header class="lp-header @(_tab == "Home" ? "lp-header-dark" : "lp-header-light")">
+                    <button type="button" class="lp-brand-btn" @onclick='() => _tab = "Home"'>
+                        <img src="images/lakepark/lake_park_logo.png" alt="Lake Park" class="lp-logo-circle" />
+                        <span class="lp-brand-script">Lake Park</span>
+                    </button>
+
+                    <nav class="lp-pill-nav" aria-label="Lake Park navigation">
+                        <button type="button" class="lp-pill-link @(_tab == "Home" ? "active" : "")" @onclick='() => _tab = "Home"'>головна</button>
+                        <button type="button" class="lp-pill-link @(_tab == "About" ? "active" : "")" @onclick='() => _tab = "About"'>про нас</button>
+                        <button type="button" class="lp-pill-link @(_tab == "Services" ? "active" : "")" @onclick='() => _tab = "Services"'>послуги</button>
+                        <button type="button" class="lp-pill-link @(_tab == "Booking" ? "active" : "")" @onclick='() => _tab = "Booking"'>бронювання</button>
+                        <button type="button" class="lp-pill-link @(_tab == "Contacts" ? "active" : "")" @onclick='() => _tab = "Contacts"'>контакти</button>
+                    </nav>
+
+                    <div class="lp-auth-box">
+                        @if (_isLoggedIn)
+                        {
+                            <button type="button" class="lp-user-greeting" @onclick='() => _tab = "Cabinet"' title="Перейти в кабінет бронювань">
+                                <span>Вітаю, Тест Тест</span>
+                                <span class="lp-avatar-circle">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+                                    </svg>
+                                </span>
+                            </button>
+                            <button type="button" class="lp-auth-switch" @onclick="ToggleLogin" title="Перемкнути на стан гостя">✕</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="lp-login-pill" @onclick="ToggleLogin">Увійти</button>
+                        }
+                    </div>
+                </header>
+
+                @if (_tab == "Home")
+                {
+                    <div class="lp-hero-content">
+                        <h1>ВІДПОЧИНОК У ЗАМІСЬКОМУ<br />КОМПЛЕКСІ LAKE PARK</h1>
+                        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top: 22px;">
+                            <button type="button" class="lp-btn-teal" @onclick='() => _tab = "Booking"'>Обрати номер</button>
+                            <button type="button" class="lp-btn-outline-light" @onclick='() => _tab = "Services"'>Переглянути послуги</button>
+                        </div>
+                    </div>
+                }
+                else if (_tab == "Booking")
+                {
+                    <div class="lp-inner-page">
+                        <div class="lp-rooms-intro">
+                            <h2>Наші кімнати</h2>
+                            <p>
+                                Ви можете насолодитись найсучаснішими дизайнерськими рішеннями, розмістившись у номерах на будь-який смак.
+                            </p>
+                        </div>
+
+                        <div class="lp-rooms-showcase">
+                            @foreach (var room in _rooms)
+                            {
+                                bool selected = _selectedRoomId == room.Id;
+                                <button type="button"
+                                        class="lp-room-tile @(selected ? "selected" : "")"
+                                        @onclick="() => _selectedRoomId = room.Id">
+                                    <div class="lp-room-photo-wrap">
+                                        <img src="@room.ImagePath" alt="@room.Category" />
+                                        <span class="lp-room-price-tag">@room.PricePerNight грн / ніч</span>
+                                    </div>
+                                    <div class="lp-room-tile-foot">
+                                        <span class="lp-room-tile-name">@room.Category</span>
+                                        <span class="lp-room-tile-meta">№@room.Number · до @room.Capacity гостей</span>
+                                    </div>
+                                </button>
+                            }
+                        </div>
+
+                        <div class="lp-card" style="max-width: 960px; margin: 28px auto 0;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                                <h3 style="margin:0; font-size:19px; color:#106f63;">
+                                    Бронювання: @SelectedRoom.Category (№@SelectedRoom.Number)
+                                </h3>
+                                <span style="font-size:13px; color:#475569;">@SelectedRoom.Description</span>
+                            </div>
+
+                            <div class="lp-form-grid-2">
+                                <div>
+                                    <label class="lp-label">Прізвище</label>
+                                    <input class="arch-input" @bind="_lastName" placeholder="Шевченко" />
+                                </div>
+                                <div>
+                                    <label class="lp-label">Ім'я</label>
+                                    <input class="arch-input" @bind="_firstName" placeholder="Олена" />
+                                </div>
+                                <div>
+                                    <label class="lp-label">Телефон</label>
+                                    <input class="arch-input" @bind="_phone" placeholder="+380 99 000 00 00" />
+                                </div>
+                                <div>
+                                    <label class="lp-label">Email</label>
+                                    <input class="arch-input" @bind="_email" placeholder="guest@example.com" />
+                                </div>
+                            </div>
+
+                            <div class="lp-form-grid-3" style="margin-top:10px;">
+                                <div>
+                                    <label class="lp-label">Заселення</label>
+                                    <input type="date" class="arch-input" @bind="_arrival" />
+                                </div>
+                                <div>
+                                    <label class="lp-label">Виселення</label>
+                                    <input type="date" class="arch-input" @bind="_checkout" />
+                                </div>
+                                <div>
+                                    <label class="lp-label">Гостей</label>
+                                    <input type="number" min="1" max="6" class="arch-input" @bind="_guests" />
+                                </div>
+                            </div>
+
+                            <div style="margin:14px 0;">
+                                <label class="lp-label">Додаткові послуги</label>
+                                <div class="lp-services-checks">
+                                    @foreach (var svc in _services.Where(s => s.Available))
+                                    {
+                                        <label style="display:flex; align-items:center; gap:7px; font-size:13px; cursor:pointer;">
+                                            <input type="checkbox" @bind="svc.Selected" />
+                                            <span>@svc.Name (@svc.Price грн)</span>
+                                        </label>
+                                    }
+                                </div>
+                            </div>
+
+                            <div style="padding:12px 14px; border-radius:8px; background:#eef4f3; display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                                <span style="font-size:13.5px; color:#334155;">Орієнтовна вартість (@Nights ноч.):</span>
+                                <strong style="font-size:19px; color:#106f63;">@CalculateTotal() грн</strong>
+                            </div>
+
+                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                                <button type="button" class="lp-btn-teal" style="flex:1; min-width:200px;" @onclick="CreateBooking">
+                                    Підтвердити бронювання
+                                </button>
+                                <button type="button" class="arch-btn" @onclick='() => _tab = "Cabinet"'>
+                                    Перейти в мої бронювання (@_reservations.Count)
+                                </button>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(_bookingMessage))
+                            {
+                                <div style="margin-top:12px; padding:10px 12px; border-radius:6px; font-size:13px; background:@(_bookingError ? "#fee2e2" : "#dcfce7"); color:@(_bookingError ? "#991b1b" : "#166534");">
+                                    @_bookingMessage
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                else if (_tab == "Services")
+                {
+                    <div class="lp-inner-page">
+                        <div class="lp-card" style="max-width: 980px; margin: 0 auto;">
+                            <h2 style="margin:0 0 14px; font-size:22px; color:#106f63;">Послуги комплексу Lake Park</h2>
+                            <div class="arch-table-wrap">
+                                <table class="arch-table" style="font-size:13px;">
+                                    <thead>
+                                        <tr>
+                                            <th>Назва послуги</th>
+                                            <th>Опис</th>
+                                            <th>Ціна (грн)</th>
+                                            <th>Статус</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var s in _services)
+                                        {
+                                            <tr>
+                                                <td style="font-weight:600;">@s.Name</td>
+                                                <td style="color:#475569;">@s.Description</td>
+                                                <td class="tabular" style="font-weight:600;">@s.Price грн</td>
+                                                <td>
+                                                    <span class="arch-pill @(s.Available ? "arch-pill-ok" : "arch-pill-err")">
+                                                        @(s.Available ? "Доступна" : "Сезонна")
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else if (_tab == "About")
+                {
+                    <div class="lp-inner-page">
+                        <div class="lp-card lp-grid-2" style="align-items:center; max-width: 980px; margin: 0 auto;">
+                            <div>
+                                <h2 style="margin:0 0 12px; font-family:'Playfair Display', serif; font-size:26px; color:#106f63;">Про комплекс Lake Park</h2>
+                                <p style="color:#334155; font-size:14.5px;">
+                                    Комплекс Lake Park — заміський простір для відпочинку біля води з номерами різних категорій, рестораном, SPA та відкритими локаціями.
+                                </p>
+                                <p style="color:#334155; font-size:14.5px; margin-bottom:0;">
+                                    У межах бакалаврської роботи для комплексу було спроєктовано реляційну базу даних PostgreSQL, веб-інтерфейс на Blazor/ASP.NET та Telegram-бота на Python для бронювання номерів і послуг.
+                                </p>
+                            </div>
+                            <img src="images/lakepark/lake_park_main_photo.jpg" alt="Lake Park" style="width:100%; border-radius:8px; max-height:300px; object-fit:cover;" />
+                        </div>
+                    </div>
+                }
+                else if (_tab == "Contacts")
+                {
+                    <div class="lp-inner-page">
+                        <div class="lp-card lp-grid-2" style="max-width: 960px; margin: 0 auto;">
+                            <div>
+                                <h2 style="margin:0 0 12px; font-size:22px; color:#106f63;">Контакти комплексу</h2>
+                                <p style="color:#334155; font-size:14px; margin:0 0 10px;"><strong>Адреса:</strong> Заміський комплекс Lake Park (демо-стенд)</p>
+                                <p style="color:#334155; font-size:14px; margin:0 0 10px;"><strong>Рецепція:</strong> +380 (00) 000-00-00 (щодня 08:00 — 22:00)</p>
+                                <p style="color:#334155; font-size:14px; margin:0 0 10px;"><strong>Telegram-бот:</strong> Швидке бронювання та перегляд послуг через єдину БД PostgreSQL</p>
+                                <button type="button" class="lp-btn-teal" style="margin-top:10px;" @onclick='() => _tab = "Booking"'>Перейти до бронювання</button>
+                            </div>
+                            <div style="background:#eef4f3; border-radius:8px; padding:18px; border:1px solid #d1dcdc;">
+                                <div style="font-weight:700; color:#106f63; margin-bottom:8px;">Архітектура системи</div>
+                                <div style="font-size:13.5px; color:#334155; line-height:1.6;">
+                                    • <strong>Веб-застосунок:</strong> ASP.NET Core / Blazor + EF Core<br />
+                                    • <strong>Telegram-бот:</strong> Python (pyTelegramBotAPI + psycopg2)<br />
+                                    • <strong>База даних:</strong> PostgreSQL (3NF, контроль перетину дат)
+                                </div>
+                                <button type="button" class="arch-btn" style="margin-top:12px;" @onclick='() => _tab = "Schema"'>Подивитися схему БД (SQL)</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else if (_tab == "Cabinet")
+                {
+                    <div class="lp-inner-page">
+                        <div class="lp-card" style="max-width: 1020px; margin: 0 auto;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                                <h2 style="margin:0; font-size:20px; color:#106f63;">Мої бронювання</h2>
+                                <button type="button" class="lp-btn-teal" style="padding:7px 14px; font-size:13px;" @onclick='() => _tab = "Booking"'>+ Нове бронювання</button>
+                            </div>
+                            <div class="arch-table-wrap">
+                                <table class="arch-table" style="font-size:13px;">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Гість</th>
+                                            <th>Номер</th>
+                                            <th>Період</th>
+                                            <th>Послуги</th>
+                                            <th>Сума</th>
+                                            <th>Статус</th>
+                                            <th>Дія</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var r in _reservations)
+                                        {
+                                            <tr>
+                                                <td class="tabular">#@r.Id</td>
+                                                <td style="font-weight:600;">@r.GuestName</td>
+                                                <td>@r.RoomTitle</td>
+                                                <td class="tabular">@r.From.ToString("dd.MM.yyyy") — @r.To.ToString("dd.MM.yyyy")</td>
+                                                <td style="color:#475569;">@(string.IsNullOrEmpty(r.ServicesText) ? "—" : r.ServicesText)</td>
+                                                <td class="tabular" style="font-weight:700; color:#106f63;">@r.TotalPrice грн</td>
+                                                <td><span class="arch-pill @(r.Status == "Підтверджено" ? "arch-pill-ok" : "arch-pill-purple")">@r.Status</span></td>
+                                                <td>
+                                                    <button type="button" class="arch-btn" style="padding:2px 8px; font-size:11.5px; color:#b91c1c; border-color:#b91c1c;" @onclick="() => CancelBooking(r.Id)">Скасувати</button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else if (_tab == "Schema")
+                {
+                    <div class="lp-inner-page">
+                        <div class="lp-card" style="max-width: 1020px; margin: 0 auto;">
+                            <h2 style="margin:0 0 8px; font-size:20px; color:#106f63;">Архітектура реляційної БД (PostgreSQL / EF Core)</h2>
+                            <p style="font-size:13.5px; color:#475569; margin:0 0 18px;">
+                                Схема у третій нормальній формі (3NF) з контролем перетину дат бронювань і зв'язком «багато-до-багатьох» через таблицю <code>ReservationServices</code>. Лічильники оновлюються в реальному часі.
+                            </p>
+                            <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:14px;">
+                                <div class="arch-kpi-card">
+                                    <div class="arch-kpi-title">TABLE: Clients</div>
+                                    <div class="arch-kpi-val" style="color:#106f63;">@(_reservations.Count + 12) записів</div>
+                                    <div class="mono" style="font-size:11px; color:#475569; margin-top:6px;">PK Id · LastName · FirstName · Phone · Email</div>
+                                </div>
+                                <div class="arch-kpi-card">
+                                    <div class="arch-kpi-title">TABLE: Rooms</div>
+                                    <div class="arch-kpi-val" style="color:#106f63;">@_rooms.Count категорії</div>
+                                    <div class="mono" style="font-size:11px; color:#475569; margin-top:6px;">PK Id · Number · Category · PricePerNight · Capacity</div>
+                                </div>
+                                <div class="arch-kpi-card">
+                                    <div class="arch-kpi-title">TABLE: Reservations</div>
+                                    <div class="arch-kpi-val" style="color:#106f63;">@_reservations.Count активних</div>
+                                    <div class="mono" style="font-size:11px; color:#475569; margin-top:6px;">PK Id · FK IdClient · FK IdRoom · Arrival · Checkout · Status</div>
+                                </div>
+                                <div class="arch-kpi-card">
+                                    <div class="arch-kpi-title">TABLE: Services</div>
+                                    <div class="arch-kpi-val" style="color:#106f63;">@_services.Count послуг</div>
+                                    <div class="mono" style="font-size:11px; color:#475569; margin-top:6px;">PK Id · Name · Price · Status</div>
+                                </div>
+                                <div class="arch-kpi-card" style="grid-column: span 2;">
+                                    <div class="arch-kpi-title">JUNCTION TABLE: ReservationServices (M:N)</div>
+                                    <div class="arch-kpi-val" style="color:#0078d4;">@_reservations.Sum(r => r.ServiceCount) зв'язків</div>
+                                    <div class="mono" style="font-size:11px; color:#475569; margin-top:6px;">FK IdReservation ↔ FK IdServices · Нормалізація без дублювання послуг</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private sealed record DemoRoom(int Id, string Number, string Category, int PricePerNight, int Capacity, string Description, string ImagePath);
+    private sealed class DemoService
+    {
+        public int Id { get; init; }
+        public string Name { get; init; } = "";
+        public string Description { get; init; } = "";
+        public int Price { get; init; }
+        public bool Available { get; init; }
+        public bool Selected { get; set; }
+    }
+    private sealed record DemoReservation(int Id, int RoomId, string GuestName, string RoomTitle, DateTime From, DateTime To, string ServicesText, int ServiceCount, int TotalPrice, string Status);
+
+    private string _tab = "Home";
+    private bool _isLoggedIn = true;
+    private int _selectedRoomId = 2;
+    private string _lastName = "Коваленко";
+    private string _firstName = "Олена";
+    private string _phone = "+380 97 123 45 67";
+    private string _email = "olena.demo@example.com";
+    private DateTime _arrival = DateTime.Today.AddDays(3);
+    private DateTime _checkout = DateTime.Today.AddDays(5);
+    private int _guests = 2;
+    private string _bookingMessage = string.Empty;
+    private bool _bookingError;
+    private int _nextId = 104;
+
+    private readonly List<DemoRoom> _rooms =
+    [
+        new(1, "101", "Економ", 1500, 2, "Затишний мансардний номер для двох із усім необхідним", "images/lakepark/room_econom.png"),
+        new(2, "204", "Стандарт", 2300, 2, "Світлий сучасний номер із двоспальним ліжком та видом на парк", "images/lakepark/room_standard.png"),
+        new(3, "301", "Люкс", 3800, 4, "Просторий номер підвищеного комфорту із зоною відпочинку та SPA-доступом", "images/lakepark/room_lux.png")
+    ];
+
+    private readonly List<DemoService> _services =
+    [
+        new() { Id = 1, Name = "SPA-зона та сауна", Description = "Фінська сауна, хамам та джакузі (2 год)", Price = 650, Available = true },
+        new() { Id = 2, Name = "Сніданок «Шведський стіл»", Description = "Ранкове меню у ресторані біля озера", Price = 350, Available = true },
+        new() { Id = 3, Name = "Оренда альтанки біля води", Description = "Альтанка з мангалом на день", Price = 800, Available = true },
+        new() { Id = 4, Name = "Трансфер із міста", Description = "Комфортний автомобіль до комплексу", Price = 500, Available = true },
+        new() { Id = 5, Name = "Прокат човнів та SUP", Description = "Активний відпочинок на озері", Price = 450, Available = false }
+    ];
+
+    private readonly List<DemoReservation> _reservations =
+    [
+        new(101, 3, "Мельник Андрій", "№301 · Люкс", DateTime.Today.AddDays(1), DateTime.Today.AddDays(3), "SPA-зона та сауна", 1, 8250, "Підтверджено"),
+        new(102, 2, "Бондар Ірина", "№204 · Стандарт", DateTime.Today.AddDays(6), DateTime.Today.AddDays(8), "Сніданок «Шведський стіл»", 1, 4950, "Очікує")
+    ];
+
+    private DemoRoom SelectedRoom => _rooms.First(r => r.Id == _selectedRoomId);
+    private int Nights => Math.Max(1, (_checkout.Date - _arrival.Date).Days);
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += HandleStateChanged;
+    }
+
+    private void ToggleLogin() => _isLoggedIn = !_isLoggedIn;
+
+    private int CalculateTotal()
+    {
+        var room = SelectedRoom;
+        var svcSum = _services.Where(s => s.Selected).Sum(s => s.Price);
+        return room.PricePerNight * Nights + svcSum;
+    }
+
+    private void CreateBooking()
+    {
+        _bookingError = false;
+        if (string.IsNullOrWhiteSpace(_lastName) || string.IsNullOrWhiteSpace(_firstName))
+        {
+            _bookingError = true;
+            _bookingMessage = "Вкажіть прізвище та ім'я гостя.";
+            return;
+        }
+        if (_checkout.Date <= _arrival.Date)
+        {
+            _bookingError = true;
+            _bookingMessage = "Дата виселення має бути пізніше дати заселення.";
+            return;
+        }
+
+        bool hasConflict = _reservations.Any(r =>
+            r.RoomId == _selectedRoomId && _arrival.Date < r.To.Date && _checkout.Date > r.From.Date);
+        if (hasConflict)
+        {
+            _bookingError = true;
+            _bookingMessage = "Конфлікт дат! Обраний номер уже заброньовано на цей період — оберіть інші дати або номер.";
+            return;
+        }
+
+        var room = SelectedRoom;
+        var chosenServices = _services.Where(s => s.Selected).ToList();
+        var total = CalculateTotal();
+
+        _reservations.Insert(0, new DemoReservation(
+            _nextId++,
+            room.Id,
+            $"{_lastName.Trim()} {_firstName.Trim()}",
+            $"№{room.Number} · {room.Category}",
+            _arrival.Date,
+            _checkout.Date,
+            string.Join(", ", chosenServices.Select(s => s.Name)),
+            chosenServices.Count,
+            total,
+            "Підтверджено"
+        ));
+
+        foreach (var s in chosenServices) s.Selected = false;
+        _bookingMessage = $"✓ Бронювання створено ({room.Category}, {total} грн). Його вже видно у «Мої бронювання» та «Схема БД (SQL)».";
+    }
+
+    private void CancelBooking(int id)
+    {
+        _reservations.RemoveAll(r => r.Id == id);
+    }
+
+    private void HandleStateChanged() => StateHasChanged();
+
+    public void Dispose()
+    {
+        State.OnChange -= HandleStateChanged;
+    }
+}

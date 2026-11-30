@@ -1,0 +1,348 @@
+﻿@page "/"
+@implements IDisposable
+@inject AppStateService State
+@inject IJSRuntime JS
+
+<PageTitle>@State.T("Катерина Руденко — Портфоліо (.NET, Data Science & AI)", "Kateryna Rudenko — Portfolio (.NET, Data Science & AI)")</PageTitle>
+
+<section class="hero">
+    <div class="hero-fx" aria-hidden="true">
+        <div class="hero-aura hero-aura-1"></div>
+        <div class="hero-aura hero-aura-2"></div>
+        <div class="hero-rings"></div>
+        <div class="hero-dots"></div>
+    </div>
+
+    <div class="container hero-grid">
+        <div>
+            <div class="status-pill">
+                <span class="status-dot"></span>
+                @State.T("Шукаю стажування або Junior-позицію · .NET / Data Science / AI", "Open to Intern / Junior roles · .NET / Data Science / AI")
+            </div>
+
+            <h1 class="hero-title">@State.T(PortfolioContent.FullNameUk, PortfolioContent.FullNameEn)</h1>
+            <p class="hero-role">
+                @State.T("C# / .NET · Python · Бази даних · ML & AI-інтеграції", "C# / .NET · Python · Databases · ML & AI Integration")
+            </p>
+
+            <p class="hero-lead">
+                @State.T(
+                    "Закінчую магістратуру з інженерії програмного забезпечення (НУК). Пишу на C#/.NET і Python, проєктую реляційні бази даних, розбираюся в математиці за ML-моделями та верстаю інтерактивні інтерфейси. Усе, що нижче — мої реальні проєкти, три з яких можна поклацати прямо тут у браузері.",
+                    "M.Sc. candidate in Software Engineering. I build apps in C#/.NET and Python, design relational databases, work with statistical & ML models, and craft interactive UIs. Everything below is my own work — and three of the projects run live right here in your browser."
+                )
+            </p>
+
+            <div class="hero-actions">
+                <NavLink href="demo/arch-analyzer" class="btn btn-primary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="6 3 20 12 6 21 6 3"></polygon>
+                    </svg>
+                    @State.T("Демо: ArchAnalyzer", "Demo: ArchAnalyzer")
+                </NavLink>
+
+                <NavLink href="demo/lakepark" class="btn btn-gold">
+                    @State.T("Демо: LakePark", "Demo: LakePark")
+                </NavLink>
+
+                <NavLink href="demo/ui-widgets" class="btn btn-secondary">
+                    @State.T("Галерея UI-компонентів", "UI Components Gallery")
+                </NavLink>
+
+                <button type="button" class="btn btn-secondary" @onclick='() => ScrollTo("projects")'>
+                    @State.T("Усі проєкти ↓", "All Projects ↓")
+                </button>
+            </div>
+        </div>
+
+        <aside class="hud-frame" aria-label="Key facts">
+            <div class="telemetry-card">
+                <div class="telemetry-header">
+                    <span>@State.T("КОРОТКО В ЦИФРАХ", "QUICK SNAPSHOT")</span>
+                    <span>.NET · ML · UI</span>
+                </div>
+                <div class="telemetry-grid">
+                    <div class="telemetry-cell">
+                        <div class="telemetry-value accent tabular">98.3–99.2%</div>
+                        <div class="telemetry-label">
+                            @State.T("Точність LOOCV-класифікації на 125 .NET-репозиторіях", "LOOCV classification accuracy across 125 .NET repos")
+                        </div>
+                    </div>
+                    <div class="telemetry-cell">
+                        <div class="telemetry-value gold tabular">70+ UI</div>
+                        <div class="telemetry-label">
+                            @State.T("Власних HTML/CSS/SVG віджетів без фреймворків", "Custom HTML/CSS/SVG widgets built without frameworks")
+                        </div>
+                    </div>
+                    <div class="telemetry-cell">
+                        <div class="telemetry-value tabular">@State.T("9 проєктів", "9 Projects")</div>
+                        <div class="telemetry-label">
+                            @State.T("Web, Desktop, MAUI, Unity, боти, ML + 2 NDA-замовлення", "Web, Desktop, MAUI, Unity, bots, ML + 2 NDA projects")
+                        </div>
+                    </div>
+                    <div class="telemetry-cell">
+                        <div class="telemetry-value tabular">ICPC &amp; M.Sc.</div>
+                        <div class="telemetry-label">
+                            @State.T("2 конференції (Одеса, ITMAS), ICPC, обласні олімпіади", "2 conferences (Odesa, ITMAS), ICPC, regional olympiads")
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</section>
+
+<section id="projects" class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <div class="section-kicker">01 // @State.T("Проєкти", "Projects")</div>
+                <h2 class="section-title">@State.T("Над чим я працювала", "What I've Built")</h2>
+                <p class="section-desc">
+                    @State.T(
+                        "Три проєкти мають інтерактивні веб-версії прямо в цьому портфоліо — натискай на кнопки, щоб відкрити й протестувати їх без встановлення.",
+                        "Three projects have live interactive versions built right into this portfolio — click the buttons to try them out directly in the browser."
+                    )
+                </p>
+            </div>
+        </div>
+
+        <div class="projects-grid">
+            @foreach (var project in PortfolioContent.Projects)
+            {
+                <article class="project-card @(project.IsFeatured ? "featured" : "")">
+                    <div class="project-top">
+                        <span class="project-category">@project.Category.Get(State.IsUk)</span>
+                        <span class="badge badge-@project.StatusKind">@project.Status.Get(State.IsUk)</span>
+                    </div>
+
+                    <h3 class="project-title">@project.Title.Get(State.IsUk)</h3>
+                    <p class="project-summary">@project.Summary.Get(State.IsUk)</p>
+
+                    @if (!string.IsNullOrEmpty(project.PreviewImage))
+                    {
+                        <a href="@project.PreviewImage" target="_blank" rel="noopener noreferrer" class="project-thumb-link" title="@State.T("Відкрити скріншот у повному розмірі", "Open full-size screenshot")">
+                            <img src="@project.PreviewImage" alt="@project.Title.Get(State.IsUk)" class="project-thumb" />
+                        </a>
+                    }
+
+                    <ul class="project-highlights">
+                        @foreach (var point in project.Highlights)
+                        {
+                            <li>@point.Get(State.IsUk)</li>
+                        }
+                    </ul>
+
+                    <div class="tag-row">
+                        @foreach (var tag in project.Tags)
+                        {
+                            <span class="tag">@tag</span>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(project.LiveDemoRoute) || !string.IsNullOrEmpty(project.RepoUrl))
+                    {
+                        <div class="project-footer">
+                            @if (!string.IsNullOrEmpty(project.LiveDemoRoute))
+                            {
+                                <NavLink href="@project.LiveDemoRoute" class="btn btn-primary btn-sm">
+                                    @(project.DemoButtonLabel?.Get(State.IsUk) ?? State.T("Відкрити демо", "Open Demo")) &rarr;
+                                </NavLink>
+                            }
+                            @if (!string.IsNullOrEmpty(project.RepoUrl))
+                            {
+                                <a href="@project.RepoUrl" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                                    GitHub
+                                </a>
+                            }
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section id="ui-preview" class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <div class="section-kicker">02 // @State.T("Приклади UI-компонентів", "UI Component Samples")</div>
+                <h2 class="section-title">@State.T("Живі елементи інтерфейсу на чистому CSS / SVG / JS", "Live Pure-CSS, SVG & JS Interface Elements")</h2>
+                <p class="section-desc">
+                    @State.T(
+                        "Кілька інтерактивних віджетів з моєї бібліотеки — це не скріншоти, а справжні компоненти, які можна натискати. У повній галереї є ще більше прикладів і редактор токенів.",
+                        "A few interactive widgets from my component library — these aren't screenshots, they're live working elements. Open the full gallery to test all 7 and edit their tokens live."
+                    )
+                </p>
+            </div>
+            <NavLink href="demo/ui-widgets" class="btn btn-primary btn-sm">
+                @State.T("Усі 7 компонентів + Regex-редактор →", "All 7 Components + Regex Editor →")
+            </NavLink>
+        </div>
+
+        <div class="ui-home-strip">
+            @foreach (var widget in _featuredWidgets)
+            {
+                var html = UiWidgetsCatalog.RenderWidgetHtml(widget, widget.SampleToken, out _);
+                <div class="ui-home-card">
+                    <div class="ui-home-card-head">
+                        <strong>@widget.Title.Get(State.IsUk)</strong>
+                        <span class="tag">@widget.Tags[0]</span>
+                    </div>
+                    <div class="ui-stage ui-stage-compact">
+                        <iframe class="ui-widget-frame"
+                                style="height: @(Math.Min(widget.PreviewHeightPx, 410))px;"
+                                sandbox="allow-scripts"
+                                title="@widget.Title.Get(State.IsUk)"
+                                srcdoc="@html">
+                        </iframe>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section id="stack" class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <div class="section-kicker">03 // @State.T("Стек та інструменти", "Tech Stack")</div>
+                <h2 class="section-title">@State.T("З чим я працюю", "What I Work With")</h2>
+                <p class="section-desc">
+                    @State.T(
+                        "Основний фокус — .NET / C#, Python, SQL та аналіз даних, але спокійно підхоплюю суміжні інструменти під задачу.",
+                        "Main focus is C# / .NET, Python, SQL, and data analysis, while staying comfortable picking up whatever tool fits the task."
+                    )
+                </p>
+            </div>
+        </div>
+
+        <div class="skills-grid">
+            @foreach (var group in PortfolioContent.SkillGroups)
+            {
+                <div class="skill-card">
+                    <div class="skill-code">@group.Code</div>
+                    <h3 class="skill-title">@group.Title.Get(State.IsUk)</h3>
+                    <div class="tag-row">
+                        @foreach (var item in group.Items)
+                        {
+                            <span class="tag">@item</span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section id="experience" class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <div class="section-kicker">04 // @State.T("Освіта, досвід та досягнення", "Education, Experience & Achievements")</div>
+                <h2 class="section-title">@State.T("Конференції, ICPC, комерційні проєкти та олімпіади", "Conferences, ICPC, Commercial Work & Olympiads")</h2>
+            </div>
+        </div>
+
+        <div class="two-col">
+            <div class="timeline">
+                @foreach (var item in PortfolioContent.EducationAndAchievements)
+                {
+                    <div class="timeline-card">
+                        <div class="timeline-meta">
+                            <span>@item.Period</span>
+                            @if (!string.IsNullOrEmpty(item.Badge))
+                            {
+                                <span class="tag">@item.Badge</span>
+                            }
+                        </div>
+                        <h3 class="timeline-title">@item.Title.Get(State.IsUk)</h3>
+                        <div class="timeline-org">@item.Organization.Get(State.IsUk)</div>
+                        <p class="timeline-desc">@item.Description.Get(State.IsUk)</p>
+
+                        @if (!string.IsNullOrEmpty(item.CertificateImage))
+                        {
+                            <a href="@item.CertificateImage" target="_blank" rel="noopener noreferrer" class="timeline-cert-wrap" title="@State.T("Відкрити сертифікат", "Open certificate")">
+                                <img src="@item.CertificateImage" alt="@item.Title.Get(State.IsUk)" class="timeline-cert-img" />
+                            </a>
+                        }
+
+                        @if (!string.IsNullOrEmpty(item.LinkUrl))
+                        {
+                            <div style="margin-top: 12px;">
+                                <a href="@item.LinkUrl" target="_blank" rel="noopener noreferrer" class="timeline-link">
+                                    @(item.LinkLabel?.Get(State.IsUk) ?? State.T("Детальніше", "View details")) ↗
+                                </a>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="approach-list">
+                @foreach (var item in PortfolioContent.EngineeringApproach)
+                {
+                    <div class="approach-card">
+                        <div class="approach-num">@item.Index</div>
+                        <div>
+                            <h3 class="approach-title">@item.Title.Get(State.IsUk)</h3>
+                            <p class="approach-desc">@item.Description.Get(State.IsUk)</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="contact" class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <div class="section-kicker">05 // @State.T("Контакти", "Contact")</div>
+                <h2 class="section-title">@State.T("Як зі мною зв'язатися", "Get in Touch")</h2>
+                <p class="section-desc">
+                    @State.T(
+                        "Відкрита до пропозицій щодо стажувань або Junior-ролей у .NET-розробці, Data Science / ML та AI-інтеграціях. Найшвидше відповідаю в Telegram або на пошту.",
+                        "Open to internship and Junior roles in .NET engineering, Data Science / ML, and applied AI. Telegram or email is the fastest way to reach me."
+                    )
+                </p>
+            </div>
+        </div>
+
+        <div class="contacts-grid contacts-grid-3">
+            @foreach (var contact in PortfolioContent.Contacts)
+            {
+                <a href="@contact.Href" target="@(contact.Kind == "email" ? "_self" : "_blank")" rel="noopener noreferrer" class="contact-card">
+                    <span class="contact-label">@contact.Label</span>
+                    <span class="contact-value">@contact.Value</span>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    private readonly List<UiWidgetItem> _featuredWidgets =
+        UiWidgetsCatalog.Widgets
+            .Where(w => w.Id is "super-dashboard" or "draft-v2" or "diia-schedule")
+            .ToList();
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += HandleStateChanged;
+    }
+
+    private void HandleStateChanged() => StateHasChanged();
+
+    private async Task ScrollTo(string id)
+    {
+        await JS.InvokeVoidAsync("portfolioTheme.scrollToSection", id);
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= HandleStateChanged;
+    }
+}

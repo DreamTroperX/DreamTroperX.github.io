@@ -1,0 +1,17 @@
+﻿@page "/not-found"
+@inject AppStateService State
+
+<section class="section">
+    <div class="container" style="padding: 40px 0;">
+        <div class="section-kicker">404 // NOT FOUND</div>
+        <h1 class="section-title" style="margin-bottom: 12px;">
+            @State.T("Сторінку не знайдено", "Page not found")
+        </h1>
+        <p class="section-desc" style="margin-bottom: 24px;">
+            @State.T("Перевірте адресу або поверніться на головну сторінку портфоліо.", "Check the URL or return to the portfolio home page.")
+        </p>
+        <NavLink href="" class="btn btn-primary btn-sm">
+            &larr; @State.T("На головну", "Back to Home")
+        </NavLink>
+    </div>
+</section>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Катерина Руденко — .NET, Data Science & AI</title>
+    <meta name="description" content="Портфоліо Катерини Руденко: C# / .NET, Python, бази даних, статистичний аналіз, ML та інтерактивні веб-прототипи." />
+    <base href="/" />
+    <link rel="preload" id="webassembly" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Beau+Rivage&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/app.css" />
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem('portfolio_theme');
+                var theme = savedTheme === 'light' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', theme);
+                var savedLang = localStorage.getItem('portfolio_lang');
+                if (savedLang === 'en' || savedLang === 'uk') {
+                    document.documentElement.setAttribute('lang', savedLang);
+                }
+            } catch (e) { }
+
+            // Single Page App redirect handler for GitHub Pages (404.html -> index.html)
+            var redirect = sessionStorage.getItem('spa_redirect');
+            if (redirect) {
+                sessionStorage.removeItem('spa_redirect');
+                if (redirect !== location.href) {
+                    history.replaceState(null, '', redirect);
+                }
+            }
+        })();
+
+        window.portfolioTheme = {
+            getStorage: function (key) {
+                try { return localStorage.getItem(key); } catch (e) { return null; }
+            },
+            setStorage: function (key, value) {
+                try { localStorage.setItem(key, value); } catch (e) { }
+            },
+            applyTheme: function (theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+            },
+            setLang: function (lang) {
+                document.documentElement.setAttribute('lang', lang);
+            },
+            scrollToSection: function (id) {
+                var el = document.getElementById(id);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        };
+    </script>
+    <script type="importmap"></script>
+</head>
+
+<body>
+    <div id="app">
+        <div class="boot-screen">
+            <div class="boot-mark">KR</div>
+            <div class="boot-bar">
+                <div class="boot-bar-fill"></div>
+            </div>
+            <div class="boot-caption">Loading .NET 10 WebAssembly runtime...</div>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss">×</span>
+    </div>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+
+</html>

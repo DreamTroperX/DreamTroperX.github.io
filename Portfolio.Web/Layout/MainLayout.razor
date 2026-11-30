@@ -1,0 +1,130 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject AppStateService State
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<header class="site-header">
+    <div class="container header-inner">
+        <a href="" class="brand" @onclick="CloseMenu">
+            <span class="brand-badge">@PortfolioContent.Monogram</span>
+            <span>@State.T(PortfolioContent.FullNameUk, PortfolioContent.FullNameEn)</span>
+            <span class="brand-sub">// .NET · DS · AI</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Main navigation">
+            <button type="button" class="nav-link" @onclick='() => GoToSection("projects")'>
+                @State.T("Проєкти", "Projects")
+            </button>
+            <NavLink href="demo/arch-analyzer" class="nav-link nav-link-demo">
+                ArchAnalyzer
+            </NavLink>
+            <NavLink href="demo/lakepark" class="nav-link nav-link-demo">
+                LakePark
+            </NavLink>
+            <NavLink href="demo/ui-widgets" class="nav-link nav-link-demo">
+                @State.T("UI-компоненти", "UI Widgets")
+            </NavLink>
+            <button type="button" class="nav-link" @onclick='() => GoToSection("stack")'>
+                @State.T("Стек", "Stack")
+            </button>
+            <button type="button" class="nav-link" @onclick='() => GoToSection("experience")'>
+                @State.T("Освіта", "Background")
+            </button>
+            <button type="button" class="nav-link" @onclick='() => GoToSection("contact")'>
+                @State.T("Контакти", "Contact")
+            </button>
+        </nav>
+
+        <div class="header-controls">
+            <button type="button" class="icon-btn" @onclick="State.ToggleLanguageAsync" title="@State.T("Перемкнути мову", "Switch language")">
+                @(State.IsUk ? "EN" : "UA")
+            </button>
+
+            <button type="button" class="icon-btn" @onclick="State.ToggleThemeAsync" title="@State.T("Змінити тему", "Toggle theme")" aria-label="Toggle theme">
+                @if (State.IsDarkTheme)
+                {
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                    </svg>
+                }
+                else
+                {
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                }
+            </button>
+
+            <button type="button" class="icon-btn mobile-menu-btn" @onclick="ToggleMenu" aria-label="Menu">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    @if (_mobileMenuOpen)
+                    {
+                        <path d="M18 6L6 18M6 6l12 12"></path>
+                    }
+                    else
+                    {
+                        <path d="M4 7h16M4 12h16M4 17h16"></path>
+                    }
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="mobile-drawer @(_mobileMenuOpen ? "open" : "")">
+        <button type="button" class="nav-link" @onclick='() => GoToSection("projects")'>@State.T("Проєкти", "Projects")</button>
+        <NavLink href="demo/arch-analyzer" class="nav-link nav-link-demo" @onclick="CloseMenu">Demo: ArchitectureAnalyzer.UI</NavLink>
+        <NavLink href="demo/lakepark" class="nav-link nav-link-demo" @onclick="CloseMenu">Demo: LakePark Hotel</NavLink>
+        <NavLink href="demo/ui-widgets" class="nav-link nav-link-demo" @onclick="CloseMenu">@State.T("Галерея: UI-компоненти", "Gallery: UI Components")</NavLink>
+        <button type="button" class="nav-link" @onclick='() => GoToSection("stack")'>@State.T("Стек", "Stack")</button>
+        <button type="button" class="nav-link" @onclick='() => GoToSection("experience")'>@State.T("Освіта та досвід", "Education & Background")</button>
+        <button type="button" class="nav-link" @onclick='() => GoToSection("contact")'>@State.T("Контакти", "Contact")</button>
+    </div>
+</header>
+
+<main>
+    @Body
+</main>
+
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <div>
+            &copy; @DateTime.Now.Year @State.T(PortfolioContent.FullNameUk, PortfolioContent.FullNameEn)
+        </div>
+        <div class="mono">
+            @State.T("Написано на C# · .NET 10 · Blazor WebAssembly", "Built with C# · .NET 10 · Blazor WebAssembly")
+        </div>
+    </div>
+</footer>
+
+@code {
+    private bool _mobileMenuOpen;
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.OnChange += HandleStateChanged;
+        await State.InitializeAsync();
+    }
+
+    private void HandleStateChanged() => StateHasChanged();
+    private void ToggleMenu() => _mobileMenuOpen = !_mobileMenuOpen;
+    private void CloseMenu() => _mobileMenuOpen = false;
+
+    private async Task GoToSection(string sectionId)
+    {
+        _mobileMenuOpen = false;
+        var relative = Nav.ToBaseRelativePath(Nav.Uri);
+        if (!string.IsNullOrEmpty(relative) && !relative.StartsWith("#"))
+        {
+            Nav.NavigateTo("");
+            await Task.Delay(80);
+        }
+        await JS.InvokeVoidAsync("portfolioTheme.scrollToSection", sectionId);
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= HandleStateChanged;
+    }
+}

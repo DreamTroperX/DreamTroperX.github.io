@@ -8,3 +8,4 @@ release/
 *.cache
 .DS_Store
 Thumbs.db
+CONTEXT_SYNC.md
